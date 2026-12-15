@@ -1,0 +1,1 @@
+"""SCT Debugger MCP Server."""

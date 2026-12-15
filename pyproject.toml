@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sct-dbg-mcp"
+version = "0.1.0"
+description = "Local GDB and LLDB sessions for MCP clients"
+readme = "README.md"
+authors = [{ name = "Blue DeviL // SCT" }]
+license = "LicenseRef-SCT-PL"
+license-files = ["LICENSE"]
+requires-python = ">=3.14"
+dependencies = ["anyio>=4.10", "mcp>=2.3.0,<3", "pygdbmi>=0.11.0.0,<1"]
+
+[project.scripts]
+sct-dbg-mcp = "sct_dbg_mcp.server:main"
+
+[tool.ruff]
+target-version = "py314"
+line-length = 80
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
