@@ -4,7 +4,74 @@ import unittest
 from sct_dbg_mcp.gdb import GDB
 from sct_dbg_mcp.lldb import LLDB
 from sct_dbg_mcp.server import choose
-from sct_dbg_mcp.session import DebuggerError, parse_args
+from sct_dbg_mcp.session import (
+    DebuggerError,
+    command_lines,
+    parse_args,
+    single_line,
+)
+
+
+class CommandInput(unittest.TestCase):
+    def test_only_real_line_breaks_separate_commands(self):
+        literal = r'printf "hello\n"'
+        self.assertEqual(
+            command_lines(f"  print 1  \r\n{literal}\nnext\n"),
+            ["  print 1  ", literal, "next"],
+        )
+        self.assertEqual(command_lines("bt\n"), ["bt"])
+
+    def test_blank_commands_never_repeat_the_previous_line(self):
+        for text in ("", " ", "\t", "\n", "run\n\nbt", "bt\n  \nrun"):
+            with (
+                self.subTest(text=text),
+                self.assertRaisesRegex(DebuggerError, "nonempty"),
+            ):
+                command_lines(text)
+
+    def test_batch_size_limit(self):
+        with self.assertRaisesRegex(DebuggerError, "32"):
+            command_lines("bt\n" * 33)
+
+    def test_nul_tells_the_caller_to_remove_it_not_to_split(self):
+        with self.assertRaises(DebuggerError) as caught:
+            command_lines("bt\nrun\0")
+        message = str(caught.exception)
+        self.assertIn("NUL", message)
+        self.assertIn("Remove the NUL byte", message)
+        self.assertNotIn("split", message)
+
+    def test_each_line_break_kind_is_named(self):
+        for char, name in (("\n", "line feed"), ("\r", "carriage return")):
+            with (
+                self.subTest(char=char),
+                self.assertRaises(DebuggerError) as caught,
+            ):
+                single_line(f"path{char}name", "Program path")
+            self.assertIn(name, str(caught.exception))
+
+    def test_valid_input_is_returned_unchanged(self):
+        for text in ("bt", "  print 1  ", "x/10i $pc"):
+            with self.subTest(text=text):
+                self.assertEqual(command_lines(text), [text])
+
+    def test_other_subjects_do_not_tell_the_caller_to_split(self):
+        for subject in ("Program path", "Argument list"):
+            with (
+                self.subTest(subject=subject),
+                self.assertRaises(DebuggerError) as caught,
+            ):
+                single_line("a\nb", subject)
+            message = str(caught.exception)
+            self.assertIn(f"{subject} contains", message)
+            self.assertIn("one line", message)
+            self.assertNotIn("split", message)
+
+    def test_arguments_rejection_names_arguments_not_a_command(self):
+        with self.assertRaises(DebuggerError) as caught:
+            parse_args("a\nb")
+        self.assertIn("Argument list contains line feed", str(caught.exception))
+        self.assertNotIn("command per call", str(caught.exception))
 
 
 class Inputs(unittest.TestCase):
@@ -80,6 +147,20 @@ class EventTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(session.idle.is_set())
         session.receive(b'*stopped,reason="breakpoint-hit",thread-id="1"')
         self.assertEqual(session.state, "stopped")
+
+    async def test_queued_batch_timeout_preserves_active_output(self):
+        session = self.session
+        session.capture("from the active command")
+        async with session.lock:
+            reply = await session.command("bt\nnext", 0.01)
+        self.assertTrue(reply["timed_out"])
+        self.assertFalse(reply["sent"])
+        (first,) = reply["results"]
+        self.assertFalse(first["sent"])
+        self.assertNotIn("output", first)
+        self.assertEqual(
+            (await session.interrupt(1))["output"], "from the active command"
+        )
 
     async def test_cancel_queued_command_leaves_running_session_alone(self):
         session = self.session

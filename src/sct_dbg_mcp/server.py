@@ -15,6 +15,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from . import gdb, lldb
 from .session import (
+    CommandReply,
     DebuggerError,
     Reply,
     Session,
@@ -139,10 +140,11 @@ async def debugger_start(
     try:
         argv = parse_args(args)
         if program is not None:
-            file = Path(single_line(program)).expanduser().resolve()
+            file = Path(single_line(program, "Program path"))
+            file = file.expanduser().resolve()
             if not file.is_file():
                 raise ToolError(f"Program not found: {file}")
-            program = single_line(str(file))
+            program = str(file)
         elif args is not None:
             raise ToolError("Arguments require a program")
         kind = choose(debugger, registry.debuggers, sys.platform)
@@ -159,8 +161,13 @@ async def debugger_start(
 
 async def debugger_command(
     ctx: Context[Registry], session_id: str, command: str, timeout: float = 10
-) -> Reply:
-    """Run one native command. Timeout (1-600 s) leaves targets running."""
+) -> CommandReply:
+    """Run one command or up to 32 newline-separated commands in order.
+
+    One command returns its usual reply. Sequences return ordered results
+    and stop on error, timeout, interrupt or target exit. The timeout
+    (1-600 s) covers the entire call and does not pause a running target.
+    """
     if not 1 <= timeout <= 600:
         raise ToolError("Timeout must be between 1 and 600 seconds")
     session = ctx.request_context.lifespan_context.get(session_id)

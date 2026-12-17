@@ -40,13 +40,20 @@ class ServerTests(Programs):
                 },
             )
             status = await call(client, "status")
-            self.assertEqual(status["version"], "0.1.0")
+            self.assertEqual(status["version"], "0.2.1")
+            self.assertEqual(client.server_info.version, status["version"])
             self.assertEqual(status["sessions"], [])
+            description = next(
+                t.description for t in tools if t.name == "debugger_command"
+            )
+            self.assertIn("newline", description.lower())
+            self.assertIn("results", description)
             invalid = [
                 ("start", {"program": self.program + ".missing"}),
                 ("start", {"args": "no program"}),
                 ("command", {"session_id": "gone", "command": "bt"}),
-                ("command", {"session_id": "gone", "command": "bt\nrun"}),
+                ("start", {"args": "a\nb", "program": self.program}),
+                ("start", {"program": self.program + "\nrun"}),
                 ("interrupt", {"session_id": "gone", "timeout": 0}),
             ]
             if not shutil.which("lldb") and sys.platform != "darwin":
@@ -66,11 +73,35 @@ class ServerTests(Programs):
                 client, "start", program=self.program, args="wait"
             )
             sid = info["session_id"]
-            for command in ("", "bt\nrun", "bt\r", "bt\0"):
+            for command, name in (
+                ("", "nonempty"),
+                ("run\n\nbt", "nonempty"),
+                ("run\nbt\r", "carriage return"),
+                ("run\nbt\0", "NUL"),
+            ):
                 invalid = await client.call_tool(
                     "debugger_command", {"session_id": sid, "command": command}
                 )
                 self.assertTrue(invalid.is_error)
+                self.assertIn(name, invalid.content[0].text)
+            ready = await call(
+                client, "command", session_id=sid, command="help run"
+            )
+            self.assertTrue(ready["sent"])
+            self.assertFalse(ready["timed_out"])
+            self.assertEqual(ready["state"], "ready")
+            self.assertIn("run", ready["output"].lower())
+            self.assertNotIn("results", ready)
+            batch = await call(
+                client,
+                "command",
+                session_id=sid,
+                command="help run\r\nno-such-command\nrun",
+            )
+            first, failed = batch["results"]
+            self.assertIn("run", first["output"].lower())
+            self.assertIn("no-such-command", failed["error"])
+            self.assertEqual(batch["state"], "ready")
             second = await call(client, "start")
             other = second["session_id"]
             run = asyncio.create_task(
