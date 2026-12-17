@@ -3,7 +3,9 @@
 #include <string.h>
 #include <unistd.h>
 
-int twice(int number) { return number * 2; }
+int twice(int number) {
+    return number * 2;
+}
 
 int main(int argc, char **argv) {
     setbuf(stdout, NULL);

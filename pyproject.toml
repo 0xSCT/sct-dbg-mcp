@@ -4,14 +4,36 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sct-dbg-mcp"
-version = "0.1.0"
+version = "0.2.1"
 description = "Local GDB and LLDB sessions for MCP clients"
 readme = "README.md"
 authors = [{ name = "Blue DeviL // SCT" }]
 license = "LicenseRef-SCT-PL"
 license-files = ["LICENSE"]
 requires-python = ">=3.14"
+keywords = [
+    "gdb",
+    "lldb",
+    "mcp",
+    "model-context-protocol",
+    "debugger",
+    "reverse-engineering",
+]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Operating System :: MacOS :: MacOS X",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Debuggers",
+]
 dependencies = ["anyio>=4.10", "mcp>=2.3.0,<3", "pygdbmi>=0.11.0.0,<1"]
+
+[project.urls]
+Repository = "https://github.com/0xSCT/sct-dbg-mcp"
+Issues = "https://github.com/0xSCT/sct-dbg-mcp/issues"
+Changelog = "https://github.com/0xSCT/sct-dbg-mcp/blob/main/CHANGELOG.md"
 
 [project.scripts]
 sct-dbg-mcp = "sct_dbg_mcp.server:main"

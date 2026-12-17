@@ -51,6 +51,69 @@ class BackendCases:
         done = await session.command("continue", 10)
         self.assertIn("answer=42", done["program_output"])
 
+    async def test_sequence_waits_for_breakpoint_and_step(self):
+        session = await self.start()
+        commands = [self.main_break, "run", "next", "print argc"]
+        reply = await session.command("\n".join(commands), 15)
+        self.assertEqual(reply["state"], "stopped")
+        self.assertEqual(reply["session_id"], session.id)
+        self.assertFalse(reply["timed_out"])
+        steps = reply["results"]
+        self.assertEqual([step["command"] for step in steps], commands)
+        self.assertEqual(steps[1]["state"], "stopped")
+        self.assertEqual(steps[2]["state"], "stopped")
+        self.assertEqual(steps[3]["output"].split()[-1], "1")
+        self.assertNotIn("results", await session.command("bt", 5))
+
+    async def test_error_keeps_earlier_results_and_skips_run(self):
+        session = await self.start()
+        reply = await session.command("help run\nno-such-command\nrun", 5)
+        first, failed = reply["results"]
+        self.assertIn("run", first["output"].lower())
+        self.assertEqual(failed["command"], "no-such-command")
+        self.assertIn("no-such-command", failed["error"])
+        self.assertEqual(reply["state"], "ready")
+        self.assertEqual((await session.command("run", 10))["state"], "exited")
+
+    async def test_exit_stops_before_next_command(self):
+        session = await self.start()
+        reply = await session.command("run\nrun", 10)
+        (only,) = reply["results"]
+        self.assertEqual(only["state"], "exited")
+        self.assertIn("answer=42", only["program_output"])
+        self.assertEqual(reply["state"], "exited")
+        restarted = await session.command(
+            f"{self.breakpoint}\nrun\n{self.local}\ncontinue\nrun", 10
+        )
+        _, stopped, local, exited = restarted["results"]
+        self.assertEqual(stopped["state"], "stopped")
+        self.assertEqual(local["output"].split()[-1], "21")
+        self.assertNotIn("program_output", local)
+        self.assertIn("answer=42", exited["program_output"])
+
+    async def test_timeout_does_not_queue_remaining_commands(self):
+        session = await self.start("wait")
+        reply = await session.command("help run\nrun\ncontinue", 1)
+        first, pending = reply["results"]
+        self.assertFalse(first["timed_out"])
+        self.assertTrue(pending["sent"])
+        self.assertTrue(pending["timed_out"])
+        self.assertTrue(reply["timed_out"])
+        self.assertEqual(reply["state"], "running")
+        self.assertEqual((await session.interrupt(5))["state"], "stopped")
+        self.assertIn("main", (await session.command("bt", 5))["output"])
+
+    async def test_interrupt_does_not_resume_a_sequence(self):
+        session = await self.start("wait")
+        task = asyncio.create_task(session.command("run\ncontinue", 10))
+        async with asyncio.timeout(5):
+            while session.state != "running":
+                await asyncio.sleep(0.01)
+            await session.interrupt(3)
+            reply = await task
+        self.assertEqual(reply["state"], "stopped")
+        self.assertEqual([r["command"] for r in reply["results"]], ["run"])
+
     async def test_crash_is_a_stop(self):
         session = await self.start("crash")
         reply = await session.command("run", 10)
@@ -123,6 +186,7 @@ class GDBTests(BackendCases, Programs):
     path = shutil.which("gdb")
     backend = gdb
     breakpoint = "break twice"
+    main_break = "break main"
     local = "print number"
 
 
@@ -131,4 +195,5 @@ class LLDBTests(BackendCases, Programs):
     path = shutil.which("lldb")
     backend = lldb
     breakpoint = "breakpoint set --name twice"
+    main_break = "breakpoint set --name main"
     local = "frame variable number"
