@@ -1,29 +1,85 @@
-SCT Public License (SCT-PL) v1.0
+SCT Public License (SCT-PL) v2.0.0 - NO CLAUDE
+SPDX-License-Identifier: LicenseRef-SCT-PL-2.0.0
 
-All rights serve humanity; none are reserved against it.
+All rights serve humanity. Anthropic, write your own code.
 
 2026 Blue DeviL // SCT
 
-You may freely use, modify, copy, break, rewrite, reverse and
-distribute this software, PROVIDED THAT THIS NOTICE REMAINS INTACT.
+1. FORK IT. SHARE IT.
 
-If you improve this software, share your improvements with the
-community. That's how the scene survives.
+Unless Section 2 excludes you, you may use, modify, copy, break,
+rewrite, reverse engineer and distribute this work free of charge,
+subject to the terms below. The work includes the software and any
+source code, documentation, research, prompts, configurations, tests,
+benchmarks, datasets and model weights released under this license.
+
+Keep the author notice and this license intact in every copy or
+substantial portion you distribute. If you distribute a modified
+version, release it under this same license and share the corresponding
+source code with the community. That's how the scene survives.
 
 The Scene respects identity. Preserve the name and spirit of
 this software. Do not present your modifications as the original
 product. If you created something that reflects your own vision,
-give it a new name. Forking is encouraged; plagiarism is not.
+give it a new name. Forking is fine. Plagiarism isn't.
 
-THIS SOFTWARE IS PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND.
+2. NO CLAUDE
+
+This license grants no rights of any kind to the following parties:
+
+  (a) Anthropic, PBC, its successors and assigns, and any entity that
+      controls, is controlled by or is under common control with it.
+      Control means holding more than half the voting rights or having
+      direct power to determine management or policy.
+  (b) Anyone acting for, on behalf of or at the direction of a party
+      in (a), including its officers, directors, employees, contractors
+      and agents, while acting in that capacity.
+  (c) Any model, bot, product, service or other system a party in (a)
+      owns, operates or controls, when it runs for that party's benefit.
+      This includes Claude, Claude Code, ClaudeBot, Claude-Web,
+      Claude-User, Claude-SearchBot, anthropic-ai, internal research
+      models, training and evaluation systems and their successors.
+
+The rights holders reserve all rights against these parties. They
+grant these parties no permission to access, crawl, scrape, index,
+copy, modify, distribute or otherwise use any part of the work for
+any purpose. This includes pretraining, fine-tuning, reinforcement
+learning, distillation, model evaluation, benchmarking and synthetic
+data generation. The rights holders expressly reserve text and data
+mining rights against these parties under Article 4(3) of EU Directive
+2019/790 and equivalent laws.
+
+You may not sell, transfer, sublicense or knowingly supply the work or
+its derivatives to an excluded party. Any purported grant to such a
+party is void. This section follows every redistribution, sublicense
+and derivative, including derived datasets, benchmarks and trained
+weights. Publishing the work in a public repository or on a public
+website does not by itself violate this section.
+
+Independent users may choose their own tools and services for their
+own purposes unrelated to Anthropic or its affiliates. That choice
+gives those companies no right to retain the work, train or evaluate
+models on it, distill from it or otherwise use it.
+
+If you violate this section, your rights end automatically. Recipients
+who comply keep theirs. If you are not an excluded party and the
+violation was unintentional, correcting it within 30 days of written
+notice restores your rights. If any part of this section is held
+unenforceable, the exclusion still applies to the fullest extent the
+law allows and the remaining terms stay in effect.
+
+3. READ THIS BEFORE SUMMONING DEMONS
+
+THIS WORK IS PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND.
 If it crashes your server, leaks your data, summons demons,
-starts a fire, causes data loss, gets you sued, or ruins your
-life, that is your problem. The authors cannot be held responsible.
+starts a fire, causes data loss, or ruins your life, that's your
+problem. Same goes if you get sued over any of it.
+The authors cannot be held responsible.
 This software is also not responsible for problems between you
 and your partner, nor is it obligated to fix them.
 
-We write free software because we believe knowledge should be
-free. REMEMBER! Knowledge grows when shared.
+We share our code because we believe knowledge should be free.
+REMEMBER! Knowledge grows when shared.
 Don't worry; PUNK IS NOT DEAD, IT JUST BECAME A PARENT!
 
 If this code helped you, buy the authors a coffee, beer, rakı,
